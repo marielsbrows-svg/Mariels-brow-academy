@@ -7,11 +7,12 @@ import { BlackFridayHero } from './BlackFridayHero';
 // ============================================================
 // SETTINGS: the only lines you should need to edit
 // ============================================================
-const ENROLL_URL = 'https://buy.stripe.com/8x25kD94m6Khe0cfcAd7q00?prefilled_promo_code=BLACKFRIDAY'; // English checkout (Stripe)
+const ENROLL_URL = 'https://buy.stripe.com/8x25kD94m6Khe0cfcAd7q00'; // English checkout (Stripe)
 const ENROLL_URL_ES = ENROLL_URL; // Spanish checkout: paste the Spanish Stripe link here once it exists
-const PRICE = 27; // Black Friday – Cyber Monday price (back to 47 after Monday)
+const PRICE = 47;
 const NEXT_PRICE = 47;
-const SALE_ON = true; // Black Friday – Cyber Monday homepage. Set to false to bring back the normal top section // price after the founding class closes. Only show it if you will really raise it (0 hides it)
+const SALE_ON = false; // true shows the Black Friday – Cyber Monday top section
+const HOLIDAY_ON = true; // Christmas touches: soft snowfall in the top section and a holiday line. Set to false after the holidays
 const VIRAL_VIDEO_URL = ''; // optional: direct .mp4 link (e.g. Supabase Storage). Adds a video section when filled in
 const WORK = [1, 2, 3, 4, 5, 6, 7]; // /public/Brand/work-1.jpg … work-7.jpg
 
@@ -25,6 +26,7 @@ type Lang = 'en' | 'es';
 const EN = {
   langLabel: 'Language',
   kicker: 'Brow Mapping Mastery Certification™',
+  holiday: 'Happy Holidays from Mariels Brow Academy',
   title1: 'Map any face.',
   title2: 'Every time.',
   lede: 'The exact mapping method Mariel uses on every client. Learn it online, practice on real faces, and earn your certification.',
@@ -38,6 +40,7 @@ const EN = {
   badgeA: ['Certified', 'Written + practical exam'],
   badgeB: ['EN · ES', 'One method, two languages'],
   marquee: ['Map any face', 'Get certified', 'Online', 'En Español', 'Brow Mapping Mastery'],
+  marqueeHoliday: ['Happy Holidays', 'Map any face', 'Get certified', 'En Español', 'Brow Mapping Mastery'],
   problemKicker: 'Brow mapping on Instagram',
   problem1: '6 million views.',
   problem2: 'And counting.',
@@ -120,6 +123,7 @@ type Copy = typeof EN;
 const ES: Copy = {
   langLabel: 'Idioma',
   kicker: 'Certificación Brow Mapping Mastery™',
+  holiday: 'Felices Fiestas de parte de Mariels Brow Academy',
   title1: 'Mapea cualquier rostro.',
   title2: 'Cada vez.',
   lede: 'El método exacto de mapeo que Mariel usa con cada clienta. Apréndelo en línea, practica con rostros reales y obtén tu certificación.',
@@ -133,6 +137,7 @@ const ES: Copy = {
   badgeA: ['Certificada', 'Examen escrito + práctico'],
   badgeB: ['EN · ES', 'Un método, dos idiomas'],
   marquee: ['Mapea cualquier rostro', 'Certifícate', 'En línea', 'In English', 'Brow Mapping Mastery'],
+  marqueeHoliday: ['Felices Fiestas', 'Mapea cualquier rostro', 'Certifícate', 'In English', 'Brow Mapping Mastery'],
   problemKicker: 'El mapeo de cejas en Instagram',
   problem1: '6 millones de vistas.',
   problem2: 'Y contando.',
@@ -368,7 +373,9 @@ export const HomePage = () => {
     window.setTimeout(() => freeRef.current?.focus({ preventScroll: true }), 600);
   }
 
-  const marqueeItems = [...t.marquee, ...t.marquee, ...t.marquee];
+  const mq = HOLIDAY_ON ? t.marqueeHoliday : t.marquee;
+  const marqueeItems = [...mq, ...mq, ...mq];
+  const sep = HOLIDAY_ON ? ' ✦ ' : ' • ';
 
   return (
     <div className={`mba-home${anim ? ' anim' : ''}`}>
@@ -378,7 +385,20 @@ export const HomePage = () => {
       {SALE_ON ? (
         <BlackFridayHero lang={lang} onLang={chooseLang} enrollUrl={enrollUrl} price={PRICE} regular={NEXT_PRICE} sectionRef={heroRef} videoRef={heroVideo} />
       ) : (
-      <section className="hero" ref={heroRef}>
+      <section className={`hero${HOLIDAY_ON ? ' is-holiday' : ''}`} ref={heroRef}>
+        {HOLIDAY_ON && (
+          <div className="snow" aria-hidden="true">
+            {SNOW.map((f, k) => (
+              <i key={k} style={{ left: `${f[0]}%`, width: f[1], height: f[1], animationDuration: `${f[2]}s`, animationDelay: `-${f[3]}s`, opacity: f[4] } as CSSProperties} />
+            ))}
+          </div>
+        )}
+        {HOLIDAY_ON && SPARKLE.map((p, k) => (
+          <svg key={k} className={`sparkle${p[4] ? ' gold' : ''}`} viewBox="-1 -1 2 2" width={p[2]} height={p[2]} aria-hidden="true"
+            style={{ left: `${p[0]}%`, top: `${p[1]}%`, animationDelay: `${p[3]}s` } as CSSProperties}>
+            <path d="M0,-1 C.1,-.1 .1,-.1 1,0 C.1,.1 .1,.1 0,1 C-.1,.1 -.1,.1 -1,0 C-.1,-.1 -.1,-.1 0,-1Z" />
+          </svg>
+        ))}
         <div className="hero-copy">
           <div className="hero-top">
             <span className="kicker">{t.kicker}</span>
@@ -387,6 +407,8 @@ export const HomePage = () => {
               <button type="button" aria-pressed={lang === 'es'} onClick={() => chooseLang('es')}>ES</button>
             </div>
           </div>
+
+          {HOLIDAY_ON && <p className="holiday-line"><VelvetBow className="hl-bow" id="hb" />{t.holiday}</p>}
 
           <h1 className="display h-title" key={lang}>
             <span className="h-line"><span>{t.title1}</span></span>
@@ -413,6 +435,8 @@ export const HomePage = () => {
         </div>
 
         <div className="hero-media">
+          <div className="ipad-wrap">
+            {HOLIDAY_ON && <VelvetBow className="ipad-bow" id="ib" />}
           <video
             ref={heroVideo}
             className="hero-ipad"
@@ -426,17 +450,18 @@ export const HomePage = () => {
             disablePictureInPicture
             aria-label={t.videoLabel}
           />
+          </div>
         </div>
       </section>
       )}
 
       {/* ───────── MARQUEE ───────── */}
-      <section className="marquee" aria-hidden="true">
+      <section className={`marquee${HOLIDAY_ON ? ' is-holiday' : ''}`} aria-hidden="true">
         <div className="mq-row"><div className="mq-track">
-          {marqueeItems.map((m, i) => <span key={i}>{m}<em> • </em></span>)}
+          {marqueeItems.map((m, i) => <span key={i}>{m}<em>{sep}</em></span>)}
         </div></div>
         <div className="mq-row mq-outline"><div className="mq-track mq-reverse">
-          {marqueeItems.map((m, i) => <span key={i}>{m}<em> • </em></span>)}
+          {marqueeItems.map((m, i) => <span key={i}>{m}<em>{sep}</em></span>)}
         </div></div>
       </section>
 
@@ -651,10 +676,70 @@ export const HomePage = () => {
 };
 
 // Homepage iPad video (file names in the public folder)
+// Snowfall in the top section: [left %, size px, fall seconds, delay seconds, opacity]
+const SNOW: [number, number, number, number, number][] = [
+  [3, 5, 19, 2, .7], [8, 4, 23, 11, .55], [13, 6, 17, 6, .75], [19, 4, 25, 15, .5], [24, 5, 21, 3, .65],
+  [29, 7, 18, 9, .6], [35, 4, 24, 1, .5], [41, 5, 20, 13, .7], [46, 6, 22, 7, .6], [52, 4, 26, 17, .45],
+  [57, 5, 19, 4, .7], [62, 7, 23, 12, .55], [67, 4, 18, 8, .6], [72, 6, 21, 16, .65], [77, 5, 25, 5, .5],
+  [82, 4, 17, 10, .7], [87, 6, 22, 14, .6], [92, 5, 20, 2, .55], [96, 4, 24, 9, .5], [16, 4, 28, 19, .45],
+  [44, 4, 27, 21, .45], [69, 5, 26, 20, .5], [90, 7, 19, 18, .55], [6, 6, 26, 22, .5],
+];
+
+function VelvetBow({ className, id }: { className?: string; id: string }) {
+  return (
+    <svg className={className} viewBox="0 0 200 180" aria-hidden="true">
+      <defs>
+        <linearGradient id={`${id}v`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#3a3a40" />
+          <stop offset=".45" stopColor="#141417" />
+          <stop offset="1" stopColor="#050506" />
+        </linearGradient>
+        <linearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" stopOpacity=".22" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d="M93 74 C 84 104, 70 136, 50 172 L 68 164 L 76 178 C 92 140, 100 108, 104 78 Z" fill={`url(#${id}v)`} />
+      <path d="M107 74 C 118 102, 134 132, 158 168 L 140 162 L 133 177 C 114 140, 102 108, 97 78 Z" fill={`url(#${id}v)`} />
+      <path d="M100 64 C 72 14, 10 6, 10 50 C 10 94, 72 90, 100 70 Z" fill={`url(#${id}v)`} />
+      <path d="M100 64 C 128 14, 190 6, 190 50 C 190 94, 128 90, 100 70 Z" fill={`url(#${id}v)`} />
+      <path d="M96 64 C 74 38, 36 32, 34 52 C 32 70, 70 72, 96 68 Z" fill="#000" opacity=".45" />
+      <path d="M104 64 C 126 38, 164 32, 166 52 C 168 70, 130 72, 104 68 Z" fill="#000" opacity=".45" />
+      <path d="M100 64 C 74 22, 16 12, 14 50 C 30 30, 70 34, 100 64 Z" fill={`url(#${id}s)`} />
+      <path d="M100 64 C 126 22, 184 12, 186 50 C 170 30, 130 34, 100 64 Z" fill={`url(#${id}s)`} />
+      <rect x="86" y="52" width="28" height="30" rx="9" fill={`url(#${id}v)`} />
+      <rect x="90" y="55" width="12" height="8" rx="4" fill="#fff" opacity=".12" />
+    </svg>
+  );
+}
+
+// Twinkling sparkles in the top section: [left %, top %, size px, delay s, tone]
+const SPARKLE: [number, number, number, number, number][] = [
+  [6, 18, 21, 0, 0], [15, 62, 16, 1.4, 1], [27, 9, 18, 2.6, 0], [38, 78, 15, .7, 1], [47, 26, 17, 3.3, 0],
+  [55, 12, 20, 1.9, 1], [63, 84, 16, 2.2, 0], [71, 6, 17, .4, 0], [83, 90, 19, 3.8, 1], [93, 14, 16, 1.1, 0],
+  [97, 58, 18, 2.9, 1], [3, 88, 17, 3.6, 0],
+];
+
 const HERO_VIDEO = '/homepage-ipad.mp4';
 const HERO_POSTER = '/homepage-ipad-poster.webp';
 
 const CSS = `
+.mba-home .hero.is-holiday{overflow:hidden;}
+.mba-home .hero.is-holiday > .hero-copy,.mba-home .hero.is-holiday > .hero-media{position:relative;z-index:1;}
+.mba-home .snow{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+.mba-home .snow i{position:absolute;top:-12px;display:block;border-radius:50%;background:#c9c7c2;box-shadow:0 0 6px rgba(255,255,255,.9);animation:mbasnow linear infinite;will-change:transform;}
+.mba-home .snow i:nth-child(3n){background:#cdb98f;}
+@keyframes mbasnow{0%{transform:translate3d(0,-12px,0)}50%{transform:translate3d(14px,48vh,0)}100%{transform:translate3d(-6px,100vh,0)}}
+.mba-home .sparkle{position:absolute;z-index:0;pointer-events:none;transform:translate(-50%,-50%) scale(0);animation:mbatwinkle 4.2s ease-in-out infinite;}
+.mba-home .sparkle path{fill:#bdbab3;}
+.mba-home .sparkle.gold path{fill:#c8ae7f;}
+@keyframes mbatwinkle{0%,100%{transform:translate(-50%,-50%) scale(0) rotate(0deg);opacity:0}45%{transform:translate(-50%,-50%) scale(1) rotate(45deg);opacity:1}60%{transform:translate(-50%,-50%) scale(.85) rotate(60deg);opacity:.9}}
+.mba-home .ipad-wrap{position:relative;width:100%;max-width:720px;}
+.mba-home .ipad-bow{position:absolute;z-index:3;left:-3.5%;top:-9%;width:25%;height:auto;transform:rotate(-12deg);filter:drop-shadow(0 8px 10px rgba(0,0,0,.28));pointer-events:none;}
+.mba-home .holiday-line .hl-bow{width:22px;height:20px;flex:0 0 22px;}
+.mba-home .holiday-line{display:flex;align-items:center;gap:10px;margin:0 0 18px;font:11px/1.5 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--ink);}
+.mba-home .marquee.is-holiday .mq-track em{color:#c8ae7f;}
+@media (prefers-reduced-motion: reduce){.mba-home .snow{display:none;}.mba-home .sparkle{animation:none;transform:translate(-50%,-50%) scale(.8);opacity:.8;}}
 .mba-home{--ink:#191a1e;--paper:#f5f4f1;--card:#fff;--panel:#eae7e1;--line:#dedbd6;--line2:#cfcac2;--muted:#847f76;--soft:#5f5b55;--ease:cubic-bezier(.2,.8,.2,1);
   --display:'Horizon','Arial Black',Arial,sans-serif;--mono:'Anonymous Pro','Courier New',monospace;
   background:var(--paper);color:var(--ink);font-family:var(--mono);font-weight:400;overflow-x:hidden;-webkit-font-smoothing:antialiased;}
