@@ -91,7 +91,7 @@ export const CourseDetailPage = () => {
   }, [isFreeCourse]);
 
   const handleEnroll = async () => {
-    window.location.href = 'https://buy.stripe.com/8x25kD94m6Khe0cfcAd7q00?prefilled_promo_code=BLACKFRIDAY';
+    window.location.href = 'https://buy.stripe.com/8x25kD94m6Khe0cfcAd7q00';
   };
 
   if (loading) {
