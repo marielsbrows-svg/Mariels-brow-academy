@@ -111,4 +111,60 @@
   show(1);
 })();
 </script>
+
+<!-- Email gate: visitors leave their email before the class starts -->
+<style>
+#mba-gate{position:fixed;inset:0;z-index:99999;background:#f5f4f1;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto}
+#mba-gate .g-card{width:100%;max-width:460px;background:#fff;border-left:3px solid #191a1e;padding:34px 30px 28px;box-shadow:0 24px 60px rgba(25,26,30,.12)}
+#mba-gate .g-k{font:11px/1.5 'Anonymous Pro','Courier New',monospace;letter-spacing:.2em;text-transform:uppercase;color:#6f6b64;margin:0 0 14px}
+#mba-gate h2{font-family:'Horizon','Arial Black',sans-serif;font-weight:400;font-size:clamp(26px,6vw,36px);line-height:1;text-transform:uppercase;color:#191a1e;margin:0 0 14px}
+#mba-gate p{font:15px/1.6 'Anonymous Pro','Courier New',monospace;color:#3f3d39;margin:0 0 20px}
+#mba-gate input{width:100%;box-sizing:border-box;border:1px solid #191a1e;background:#fff;padding:15px 14px;font:16px 'Anonymous Pro','Courier New',monospace;color:#191a1e;border-radius:2px;outline:none}
+#mba-gate input:focus{box-shadow:0 0 0 3px rgba(25,26,30,.12)}
+#mba-gate button{width:100%;margin-top:10px;border:0;background:#191a1e;color:#fff;padding:16px 14px;font:700 12px 'Anonymous Pro','Courier New',monospace;letter-spacing:.18em;text-transform:uppercase;border-radius:2px;cursor:pointer}
+#mba-gate button:disabled{opacity:.6}
+#mba-gate .g-err{color:#9a4f24;font-size:13px;margin:10px 0 0;min-height:18px}
+#mba-gate .g-s{font:11px/1.5 'Anonymous Pro','Courier New',monospace;color:#6f6b64;margin:14px 0 0}
+#mba-gate .g-logo{display:block;font-family:'Horizon','Arial Black',sans-serif;font-size:20px;letter-spacing:.02em;color:#191a1e;margin:0 0 22px}
+html.mba-gated,html.mba-gated body{overflow:hidden}
+</style>
+<script>
+(function () {
+  var LANG = 'es';
+  var T = {
+    en: { k: 'Free class · Brow Mapping Mastery', h: 'Map a real face in 10 minutes.', p: 'Enter your email to start the free class. I’ll also send you my best brow mapping tips.', ph: 'Your email', b: 'Start the free class →', err: 'Please enter a valid email.', s: 'No spam. Unsubscribe anytime.' },
+    es: { k: 'Clase gratis · Brow Mapping Mastery', h: 'Mapea un rostro real en 10 minutos.', p: 'Escribe tu correo para empezar la clase gratis. También te enviaré mis mejores consejos de mapeo de cejas.', ph: 'Tu correo', b: 'Empezar la clase gratis →', err: 'Escribe un correo válido.', s: 'Sin spam. Puedes darte de baja cuando quieras.' }
+  }[LANG];
+  var KEY = 'mba-free-class-email';
+  function has() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
+  function save() { try { localStorage.setItem(KEY, '1'); } catch (e) {} }
+  var ref = '';
+  try { ref = document.referrer ? new URL(document.referrer) : ''; } catch (e) {}
+  // people sent here from the homepage form already gave their email there
+  var fromHome = ref && ref.origin === location.origin && (ref.pathname === '/' || ref.pathname === '');
+  if (fromHome) save();
+  if (has() || /[?&]embed=1/.test(location.search) || window.self !== window.top) return;
+  var g = document.createElement('div');
+  g.id = 'mba-gate'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true');
+  g.innerHTML = '<form class="g-card" novalidate><span class="g-logo">MARIELS</span><p class="g-k">' + T.k + '</p><h2>' + T.h + '</h2><p>' + T.p + '</p>' +
+    '<input type="email" name="email" autocomplete="email" inputmode="email" placeholder="' + T.ph + '" required>' +
+    '<button type="submit">' + T.b + '</button><div class="g-err" aria-live="polite"></div><p class="g-s">' + T.s + '</p></form>';
+  document.documentElement.classList.add('mba-gated');
+  document.body.appendChild(g);
+  var f = g.querySelector('form'), inp = g.querySelector('input'), btn = g.querySelector('button'), err = g.querySelector('.g-err');
+  setTimeout(function () { try { inp.focus(); } catch (e) {} }, 300);
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = (inp.value || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err.textContent = T.err; return; }
+    err.textContent = ''; btn.disabled = true;
+    var done = function () { save(); document.documentElement.classList.remove('mba-gated'); g.remove(); };
+    fetch('https://gjiitwltkcetkkxksjwq.supabase.co/rest/v1/waitlist', {
+      method: 'POST',
+      headers: { 'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdqaWl0d2x0a2NldGtreGtzandxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkyODQyOTQsImV4cCI6MjA5NDg2MDI5NH0.gOofHNwxnTi_V75FBv2lGN2fqi6Uf5jEhn7AEkcUJWA', 'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdqaWl0d2x0a2NldGtreGtzandxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkyODQyOTQsImV4cCI6MjA5NDg2MDI5NH0.gOofHNwxnTi_V75FBv2lGN2fqi6Uf5jEhn7AEkcUJWA', 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+      body: JSON.stringify({ email: email, source: 'mini-class', language: LANG.toUpperCase() })
+    }).then(done, done);
+  });
+})();
+</script>
 </body></html>
