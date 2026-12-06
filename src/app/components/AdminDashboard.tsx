@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Users, DollarSign, BookOpen, TrendingUp, FileText, CheckCircle } from 'lucide-react';
+import { Users, DollarSign, Mail, TrendingUp, FileText, CheckCircle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { CourseManagement } from './CourseManagement';
+import { AdminEnrollments, loadEnrollmentData, type EnrollmentData } from './AdminEnrollments';
 
 const DISP_CSS = `
 .mba-admin .disp,.mba-admin .display{overflow-wrap:break-word;}
@@ -18,13 +19,14 @@ export const AdminDashboard = () => {
   const { isAdmin } = useAuth();
   const navigate = useNavigate();
   const [stats, setStats] = useState({
-    totalStudents: 0,
+    paidStudents: 0,
     totalRevenue: 0,
-    totalCourses: 0,
+    freeClass: 0,
     totalEnrollments: 0,
   });
+  const [enrollData, setEnrollData] = useState<EnrollmentData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'courses' | 'submissions'>('courses');
+  const [activeTab, setActiveTab] = useState<'enrollments' | 'courses' | 'submissions'>('enrollments');
   const [submissions, setSubmissions] = useState<any[]>([]);
 
   useEffect(() => {
@@ -35,21 +37,21 @@ export const AdminDashboard = () => {
 
   const fetchStats = async () => {
     try {
-      const [studentsRes, paymentsRes, coursesRes, enrollmentsRes] = await Promise.all([
-        supabase.from('profiles').select('id', { count: 'exact', head: true }),
-        supabase.from('payments').select('amount').eq('status', 'completed'),
-        supabase.from('courses').select('id', { count: 'exact', head: true }),
-        supabase.from('enrollments').select('id', { count: 'exact', head: true }),
-      ]);
-      const totalRevenue = paymentsRes.data?.reduce((sum, p) => sum + Number(p.amount), 0) || 0;
-      setStats({ totalStudents: studentsRes.count || 0, totalRevenue, totalCourses: coursesRes.count || 0, totalEnrollments: enrollmentsRes.count || 0 });
+      const data = await loadEnrollmentData();
+      setEnrollData(data);
+      const real = data.rows.filter(r => !r.isTest);
+      const paidStudents = new Set(real.filter(r => r.kind === 'paid').map(r => r.userId)).size;
+      const freeEmails = new Set<string>([
+        ...real.filter(r => r.kind === 'free').map(r => r.email.toLowerCase()),
+        ...data.emails.filter(e => !e.isTest).map(e => e.email),
+      ].filter(Boolean));
+      setStats({ paidStudents, totalRevenue: data.revenue, freeClass: freeEmails.size, totalEnrollments: real.length });
     } catch (error) {
       console.error('Error fetching stats:', error);
     } finally {
       setLoading(false);
     }
   };
-
   const fetchSubmissions = async () => {
     try {
       const { data } = await supabase
@@ -65,13 +67,14 @@ export const AdminDashboard = () => {
   if (!isAdmin) return null;
 
   const statCards = [
-    { icon: Users, value: stats.totalStudents, label: 'Total Students', format: (v: number) => v.toString() },
+    { icon: Users, value: stats.paidStudents, label: 'Paid Students', format: (v: number) => v.toString() },
     { icon: DollarSign, value: stats.totalRevenue, label: 'Total Revenue', format: (v: number) => `$${v.toLocaleString()}` },
-    { icon: BookOpen, value: stats.totalCourses, label: 'Total Courses', format: (v: number) => v.toString() },
+    { icon: Mail, value: stats.freeClass, label: 'Free Class Sign-ups', format: (v: number) => v.toString() },
     { icon: TrendingUp, value: stats.totalEnrollments, label: 'Enrollments', format: (v: number) => v.toString() },
   ];
 
   const tabs = [
+    { key: 'enrollments', label: 'Enrollments' },
     { key: 'courses', label: 'Course Management' },
     { key: 'submissions', label: 'Student Submissions' },
   ] as const;
@@ -121,7 +124,7 @@ export const AdminDashboard = () => {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-0 border-b border-stone-200 mb-12">
+        <div className="flex flex-wrap gap-0 border-b border-stone-200 mb-12">
           {tabs.map(tab => (
             <button
               key={tab.key}
@@ -135,6 +138,13 @@ export const AdminDashboard = () => {
             </button>
           ))}
         </div>
+
+        {/* ── ENROLLMENTS TAB ── */}
+        {activeTab === 'enrollments' && (
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+            <AdminEnrollments data={enrollData} />
+          </motion.div>
+        )}
 
         {/* ── COURSE MANAGEMENT TAB ── */}
         {activeTab === 'courses' && (
